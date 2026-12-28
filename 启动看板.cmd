@@ -1,6 +1,7 @@
 @echo off
 cd /d "%~dp0"
 set PYTHONUTF8=1
+set FINANCE_PUBLIC_DEMO=0
 if not exist ".venv\Scripts\python.exe" (
   echo Missing .venv - see README.md
   pause

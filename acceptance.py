@@ -55,7 +55,7 @@ def run():
 if __name__=='__main__':
     with tempfile.TemporaryDirectory() as tmp:
         with open('local/accept.log','w',encoding='utf-8') as log:
-            proc=subprocess.Popen([sys.executable,'-m','streamlit','run','app.py','--server.port','8521'],env=dict(os.environ,FINANCE_HOME=tmp),stdout=log,stderr=log)
+            proc=subprocess.Popen([sys.executable,'-m','streamlit','run','app.py','--server.port','8521'],env=dict(os.environ,FINANCE_PUBLIC_DEMO='0',FINANCE_HOME=tmp),stdout=log,stderr=log)
             try:
                 for i in range(35):
                     if proc.poll()!=None:raise RuntimeError('测试服务未启动')

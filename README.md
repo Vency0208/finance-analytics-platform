@@ -1,6 +1,8 @@
 # 经营分析与财务决策平台
 
-本地第二版。默认打开模拟消费电子企业的月度经营总览。小米公开财报、美国 Amazon 购买样本与模拟企业分别核算。打开 [启动看板.cmd](启动看板.cmd) 即可运行，浏览器地址为 [127.0.0.1:8518](http://127.0.0.1:8518)。双击启动时若出现服务窗口，请保持窗口开启。需关闭时在该窗口按 Ctrl+C。
+在线体验：[安全公开演示](https://vency-finance-analytics.streamlit.app/)。仅使用仓库内置模拟数据，支持经营总览、利润归因、定价模拟和管理月报；方案限当前浏览器会话，不共享、不持久化。公网版不提供企业账套、导入与版本恢复。
+
+本地完整第二版。默认打开模拟消费电子企业的月度经营总览。小米公开财报、美国 Amazon 购买样本与模拟企业分别核算。打开 [启动看板.cmd](启动看板.cmd) 即可运行，浏览器地址为 [127.0.0.1:8518](http://127.0.0.1:8518)。双击启动时若出现服务窗口，请保持窗口开启。需关闭时在该窗口按 Ctrl+C。
 
 ## 从 GitHub 克隆后运行
 
@@ -9,7 +11,8 @@
 ```powershell
 py -3.12 -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -r requirements.txt
-.\.venv\Scripts\python.exe -m streamlit run app.py --server.port 8518
+$env:FINANCE_PUBLIC_DEMO = "0"
+.\.venv\Scripts\python.exe -m streamlit run app.py --server.port 8518 --server.address 127.0.0.1
 ```
 
 打开 [本地看板](http://127.0.0.1:8518)。仓库附带模拟工作簿和导入模板。企业账套、外部资料、课程文件、导出报告及环境凭据不随仓库分发。小米和 Amazon 页面需要自行提供对应源文件。运行单元测试可使用 `.\.venv\Scripts\python.exe -m pytest -q`。

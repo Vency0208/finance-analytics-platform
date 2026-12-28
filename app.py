@@ -1,3 +1,4 @@
+import os
 import streamlit as st
 st.set_page_config(page_title='经营分析与财务决策',layout='wide')
 from extra import *
@@ -36,23 +37,38 @@ h4{font-size:.96rem!important}
 .row{display:flex;justify-content:space-between;padding:11px 0;border-bottom:1px solid #eaf0f4;font-size:14px}
 </style>""",unsafe_allow_html=True)
 ss=st.session_state
+# Public hosting is safe by default. The local launcher explicitly opts into full mode.
+PUBLIC_DEMO = os.getenv('FINANCE_PUBLIC_DEMO', '1') != '0'
 pages=['经营总览','数据导入中心','小米经营分析','定价模拟','管理月报']
 def go_page(n):
     ss.page=n;st.rerun()
 with st.sidebar:
     st.markdown('<div style="color:white;font-size:19px;font-weight:650;margin:4px 0 24px">经营分析与财务决策</div>',unsafe_allow_html=True)
     for j,(name,icon) in enumerate(zip(pages,['dashboard','database','monitoring','calculate','description'])):
+        if PUBLIC_DEMO and j in (1,2):continue
         if st.button(name,icon=f':material/{icon}:',width='stretch',type='primary' if ss.get('page',0)==j else 'secondary'):go_page(j)
     st.divider()
-    books=center.companies()
-    options=[center.STANDARD]+books
-    if 'target' in ss:ss.ledger=ss.pop('target')
-    if ss.get('ledger') not in options:ss.ledger=center.STANDARD
-    ledger=st.selectbox('当前账套',options,key='ledger')
-    st.caption('本地工作区  ·  V2.0')
+    if PUBLIC_DEMO:
+        books=[];ledger=center.STANDARD
+        st.caption('当前账套：模拟企业 / 标准八表')
+        st.caption('公开演示 · 仅使用内置模拟数据')
+        st.caption('方案仅保留在当前浏览器会话，不写入数据库。')
+    else:
+        books=center.companies()
+        options=[center.STANDARD]+books
+        if 'target' in ss:ss.ledger=ss.pop('target')
+        if ss.get('ledger') not in options:ss.ledger=center.STANDARD
+        ledger=st.selectbox('当前账套',options,key='ledger')
+        st.caption('本地工作区  ·  V2.0')
     st.caption('消费电子  /  财务管理')
 page=ss.get('page',0)
-version,filename,raw=latest()
+if PUBLIC_DEMO:
+    if page not in (0,3,4):ss.page=page=0
+    # Never query the app-wide ledger or history in public mode.
+    raw=(S/'三个月模拟业务.xlsx').read_bytes()
+    version,filename=sha(raw),'模拟企业'
+else:
+    version,filename,raw=latest()
 f,ev,sm=current(raw)
 names=dict(zip(f['商品'].SKU,f['商品'].商品名))
 months=sm.index.tolist()
@@ -99,6 +115,7 @@ insight=f'经营利润较基期{"减少" if diff<0 else "增加"} {money(abs(dif
 if s.min()<0:insight+=f'最大不利因素为{worst}，影响 {money(s.min())} 元。'
 if s.max()>0:insight+=f'{s.idxmax()}带来 {money(s.max())} 元正向影响。'
 def planlist():
+    if PUBLIC_DEMO:return list(ss.get('demo_plans', []))
     with db() as con:
         return [json.loads(z[0]) for z in con.execute('SELECT body FROM plans ORDER BY ts DESC').fetchall()]
 if page==0:
@@ -187,16 +204,19 @@ if page==3:
             st.metric('对应企业经营利润（元）',money(calc['profit']))
             (st.warning if cap is None or cap<qty else st.success)(status)
             st.caption('最后一单不足整单也收取运费。销量门槛不等于需求预测。')
-            if st.button('保存方案并生成月报',type='primary',width='stretch'):
+            if st.button('生成本次会话月报' if PUBLIC_DEMO else '保存方案并生成月报',type='primary',width='stretch'):
                 plan=dict(version=version,a=a,b=b,sku=code,product=names[code],goal=goal,price=price,cost=unit,rate=fee,freight=freight,items=items,fixed=fixed,other=other,cap=cap,status=status,qty=int(qty),base=q,profit=calc['profit'],created=datetime.now().strftime('%Y-%m-%d %H:%M:%S'),channel=ss.get('channel','全部'),region=ss.get('region','全部'))
-                with db() as con:con.execute('INSERT INTO plans VALUES (?,?,?)',[version,datetime.now(),json.dumps(plan,ensure_ascii=False)])
+                if PUBLIC_DEMO:
+                    ss.demo_plans=[plan]+ss.get('demo_plans',[])[:19]
+                else:
+                    with db() as con:con.execute('INSERT INTO plans VALUES (?,?,?)',[version,datetime.now(),json.dumps(plan,ensure_ascii=False)])
                 go_page(4)
     st.stop()
 
 plans=planlist()
 matching=[z for z in plans if z['version']==version and z['a']==a and z['b']==b]
 options=[z['created']+'  '+z['product']+'  ¥'+money(z['price']) for z in matching]
-selected=st.selectbox('本期已保存方案',options+['仅导出经营分析'])
+selected=st.selectbox('本次会话方案' if PUBLIC_DEMO else '本期已保存方案',options+['仅导出经营分析'])
 pl=matching[options.index(selected)] if selected in options else None
 if pl:
     action=f"评估{pl['product']}调至 {money(pl['price'])} 元的可行性，先核对需求和可用产能。"
@@ -222,5 +242,5 @@ st.markdown(insight)
 table(s.rename('利润影响（元）').rename_axis('因素').reset_index())
 st.write(pricing)
 if plans:
-    with st.expander('全部方案记录 · 其他版本请重新测算'):
+    with st.expander('本次会话方案记录' if PUBLIC_DEMO else '全部方案记录 · 其他版本请重新测算'):
         table(pd.DataFrame(plans))

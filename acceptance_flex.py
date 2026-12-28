@@ -3,7 +3,7 @@ temp=tempfile.TemporaryDirectory()
 with socket.socket() as sock:
  sock.bind(('127.0.0.1',0))
  port=sock.getsockname()[1]
-proc=subprocess.Popen([sys.executable,'-m','streamlit','run','app.py','--server.port',str(port)],env=dict(os.environ,FINANCE_HOME=temp.name),stdout=open('local/qa-log.txt','w'),stderr=subprocess.STDOUT)
+proc=subprocess.Popen([sys.executable,'-m','streamlit','run','app.py','--server.port',str(port)],env=dict(os.environ,FINANCE_PUBLIC_DEMO='0',FINANCE_HOME=temp.name),stdout=open('local/qa-log.txt','w'),stderr=subprocess.STDOUT)
 atexit.register(lambda:(proc.terminate(),proc.wait()))
 time.sleep(2.5)
 from playwright.sync_api import sync_playwright
